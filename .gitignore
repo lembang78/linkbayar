@@ -1,0 +1,16 @@
+# Rust's output directory
+target
+
+# Local settings
+.soroban
+.stellar
+
+# Testnet-only secrets (jangan pernah commit — testnet saja, tapi tetap rahasia)
+.testnet-accounts.json
+frontend/.env.local
+tools/node_modules
+frontend/node_modules
+frontend/.next
+.circle-live.json
+.deployed.json
+tools/*.wasm
