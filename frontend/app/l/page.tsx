@@ -1,15 +1,19 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { useParams } from 'next/navigation';
 import { Keypair, nativeToScVal } from '@stellar/stellar-sdk';
 import {
   connectFreighter, explorerTx, getLink, invoke, scAddress, stroopsToUsdc,
   type Link,
-} from '../../../lib/stellar';
+} from '../../lib/stellar';
 
 export default function PayPage() {
-  const params = useParams();
-  const linkId = Number(params.id);
+  // Link id comes from ?id= so the demo works as a static export
+  // (GitHub Pages) for any link id, not just pre-generated ones.
+  const [linkId, setLinkId] = useState(0);
+  useEffect(() => {
+    const id = Number(new URLSearchParams(window.location.search).get('id'));
+    if (id > 0) setLinkId(id);
+  }, []);
   const [address, setAddress] = useState('');
   const [secret, setSecret] = useState('');
   const [link, setLink] = useState<Link | null>(null);

@@ -14,3 +14,6 @@ frontend/.next
 .circle-live.json
 .deployed.json
 tools/*.wasm
+
+# Next.js static export (deployed to gh-pages branch)
+frontend/out/

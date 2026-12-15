@@ -14,6 +14,10 @@ marketplace cut. Create a link, share it, get paid in USDC.
 
 **Stellar Hacks: Full Orbit (DoraHacks) — The 2026 Year in Review Hackathon**
 
+**Live demo (testnet): https://lembang78.github.io/linkbayar/** — create a link,
+connect Freighter in Testnet mode, pay Circle USDC, watch the content unlock.
+Paid demo link: https://lembang78.github.io/linkbayar/l/?id=3
+
 ## Why it stands out
 
 - **x402-style agent payments** — content sits behind an HTTP `402 Payment
@@ -68,7 +72,7 @@ resolve, …).
 
 ```text
 Creator creates link (title + price)          create_link
-Buyer opens /l/<id> → HTTP 402 panel          price + USDC + escrow status
+Buyer opens /l/?id=<id> → HTTP 402 panel          price + USDC + escrow status
 Buyer pays → USDC locked in Soroban escrow    pay            status: Paid
 Content unlocks in the browser
 Buyer clicks "Saya terima"                    confirm_release → creator paid
@@ -123,9 +127,9 @@ Wallet: Freighter in Testnet mode. Testnet only — never enter a mainnet secret
 ## Architecture
 
 ```text
-frontend/                 Next.js — hero, create link, /l/[id] 402 pay page
+frontend/                 Next.js static export — hero, create link, /l/?id= 402 pay page
   app/page.tsx            create-link flow (Freighter or testnet secret demo)
-  app/l/[id]/page.tsx     HTTP 402 panel, pay, unlock, confirm/dispute
+  app/l/page.tsx            HTTP 402 panel, pay, unlock, confirm/dispute
   lib/stellar.ts          stellar-sdk + Freighter helpers
 contracts/linkbayar/
   src/lib.rs              escrow: initialize, create_link, pay, confirm_release,

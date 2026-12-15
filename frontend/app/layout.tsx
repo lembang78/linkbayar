@@ -20,7 +20,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       >
         <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', flexWrap: 'wrap', gap: 8 }}>
           <h1 style={{ margin: 0, fontSize: 28, letterSpacing: -0.5 }}>
-            <a href="/" style={{ textDecoration: 'none', color: 'inherit' }}>
+            <a href={`${process.env.NEXT_PUBLIC_BASE_PATH || ''}/`} style={{ textDecoration: 'none', color: 'inherit' }}>
               Link<span style={{ color: '#0b5fff' }}>Bayar</span>
             </a>
           </h1>

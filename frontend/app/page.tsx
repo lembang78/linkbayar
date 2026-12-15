@@ -96,7 +96,7 @@ export default function Home() {
         </div>
         <p style={{ marginTop: 16, fontSize: 14 }}>
           Live proof: <a href={explorerContract(CONTRACT_ID)} target="_blank" rel="noreferrer">escrow contract on stellar.expert</a>
-          {' · '}paid demo link: <a href="/l/3">/l/3</a>
+          {' · '}paid demo: <a href={`${process.env.NEXT_PUBLIC_BASE_PATH || ''}/l/?id=3`}>paid demo link #3</a>
         </p>
       </section>
       <section style={card}>
@@ -113,7 +113,7 @@ export default function Home() {
         <p><button style={btn} onClick={createLink}>Buat Link Bayar</button></p>
         {status && <p><b>{status}</b></p>}
         {txHash && <p>Tx: <a href={explorerTx(txHash)} target="_blank" rel="noreferrer">{txHash}</a></p>}
-        {linkId !== null && <p>Link kamu: <a href={`/l/${linkId}`}>{`/l/${linkId}`}</a></p>}
+        {linkId !== null && <p>Link kamu: <a href={`${process.env.NEXT_PUBLIC_BASE_PATH || ''}/l/?id=${linkId}`}>{`/l/?id=${linkId}`}</a></p>}
       </section>
       <section style={card}>
         <h2 style={{marginTop:0}}>How it works / Cara kerja</h2>
