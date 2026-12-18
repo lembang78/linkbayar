@@ -123,8 +123,14 @@ export async function invoke(
   return signAndSend(tx, signer);
 }
 
-/** Baca satu link (simulasi, tanpa tanda tangan). */
-export async function getLink(linkId: number, readerAddress: string): Promise<Link> {
+// Simulation-only source for read-only get_link calls, so anyone (e.g. a
+// judge with no wallet) can read escrow status. This is the demo creator's
+// public testnet address; a simulation is never signed or submitted, so no
+// key is involved and nothing can move.
+export const READ_ONLY_SOURCE = 'GAZF3XH72JYV44LDL7JEXCECT7JJLS4HVFRYACOJZHERBB27IKZA3QGG';
+
+/** Baca satu link (simulasi read-only, tanpa wallet/tanda tangan). */
+export async function getLink(linkId: number, readerAddress: string = READ_ONLY_SOURCE): Promise<Link> {
   const tx = await buildTx(readerAddress, 'get_link', [nativeToScVal(linkId, { type: 'u64' })]);
   const sim = await server.simulateTransaction(tx);
   if (SorobanRpc.Api.isSimulationError(sim)) {
@@ -136,7 +142,8 @@ export async function getLink(linkId: number, readerAddress: string): Promise<Li
     price: String(raw.price),
     title: String(raw.title),
     buyer: raw.buyer ? String(raw.buyer) : null,
-    status: String(raw.status),
+    // Soroban enum comes back as a one-element array, e.g. ["Released"].
+    status: Array.isArray(raw.status) ? String(raw.status[0]) : String(raw.status),
     paid_at: Number(raw.paid_at),
     release_after: Number(raw.release_after),
   };

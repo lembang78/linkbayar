@@ -5,6 +5,7 @@ import {
   CONTRACT_ID, connectFreighter, explorerContract, explorerTx,
   invoke, scAddress, usdcToStroops,
 } from '../lib/stellar';
+import { contentFragment, encryptContent } from '../lib/content';
 
 export default function Home() {
   const [address, setAddress] = useState('');
@@ -14,6 +15,7 @@ export default function Home() {
   const [content, setContent] = useState('');
   const [status, setStatus] = useState('');
   const [linkId, setLinkId] = useState<number | null>(null);
+  const [shareLink, setShareLink] = useState('');
   const [txHash, setTxHash] = useState('');
 
   async function connect() {
@@ -34,8 +36,16 @@ export default function Home() {
         ? { type: 'secret' as const, secret }
         : null;
     if (!signer) { setStatus('Hubungkan Freighter atau isi secret key testnet (demo).'); return; }
+    if (content.length > 4000) {
+      setStatus('Konten kepanjangan buat link (maks ±4000 karakter). Buat file besar, isi kontennya dengan link unduhan rahasia.');
+      return;
+    }
     try {
-      setStatus('Mengirim create_link ke kontrak...');
+      setStatus('Mengenkripsi konten (AES-GCM) lalu mengirim create_link ke kontrak...');
+      // Content is encrypted here and travels inside the share link fragment,
+      // so the buyer can unlock it on any device after paying — it no longer
+      // lives only in this browser's localStorage.
+      const enc = await encryptContent(content);
       const creatorAddr = address || (await import('@stellar/stellar-sdk')).Keypair.fromSecret(secret).publicKey();
       const { hash, result } = await invoke('create_link', [
         scAddress(creatorAddr),
@@ -43,10 +53,13 @@ export default function Home() {
         nativeToScVal(title, { type: 'string' }),
       ], signer);
       const id = Number(result);
+      const base = process.env.NEXT_PUBLIC_BASE_PATH || '';
+      const url = `${window.location.origin}${base}/l/?id=${id}${contentFragment(enc)}`;
       localStorage.setItem(`linkbayar-content-${id}`, JSON.stringify({ title, content }));
       setLinkId(id);
+      setShareLink(url);
       setTxHash(hash);
-      setStatus(`Link #${id} dibuat! Konten tersimpan di browser ini (demo v1).`);
+      setStatus(`Link #${id} dibuat! Bagikan link lengkap di bawah — konten terenkripsi ikut di dalam link, pembeli bisa buka di HP/browser mana pun setelah bayar.`);
     } catch (e: any) {
       setStatus('Gagal: ' + e.message);
     }
@@ -94,18 +107,27 @@ export default function Home() {
             <span key={t} style={{ fontSize: 13, fontWeight: 600, background: '#ecfdf3', color: '#027a48', border: '1px solid #abefc6', borderRadius: 999, padding: '5px 12px' }}>{t}</span>
           ))}
         </div>
-        <p style={{ marginTop: 16, fontSize: 14 }}>
+        <p style={{ marginTop: 18, display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+          <a href={`${process.env.NEXT_PUBLIC_BASE_PATH || ''}/l/?id=3`} style={{ ...btn, textDecoration: 'none', display: 'inline-block' }}>
+            See a paid link unlock →
+          </a>
+          <a href="https://youtu.be/AjeWOoG9nbo" target="_blank" rel="noreferrer" style={{ ...btn, background: '#fff', color: '#0b5fff', border: '1px solid #bcd3ff', textDecoration: 'none', display: 'inline-block' }}>
+            ▶ Demo video (82s)
+          </a>
+        </p>
+        <p style={{ marginTop: 12, fontSize: 14 }}>
           Live proof: <a href={explorerContract(CONTRACT_ID)} target="_blank" rel="noreferrer">escrow contract on stellar.expert</a>
-          {' · '}paid demo: <a href={`${process.env.NEXT_PUBLIC_BASE_PATH || ''}/l/?id=3`}>paid demo link #3</a>
         </p>
       </section>
       <section style={card}>
         <h2 style={{ marginTop: 0 }}>Create your payment link / Buat link bayar</h2>
         <p>
-          <button style={btn} onClick={connect}>Hubungkan Freighter (Testnet)</button>{' '}
-          <span>atau isi secret key testnet (demo saja, jangan mainnet):</span>
+          <button style={btn} onClick={connect}>Connect Freighter (Testnet)</button>
         </p>
-        <p><input style={input} value={secret} onChange={(e) => setSecret(e.target.value)} placeholder="S... (testnet saja)" size={60} /></p>
+        <details style={{ fontSize: 14, color: '#667085' }}>
+          <summary style={{ cursor: 'pointer' }}>No Freighter? Use a throwaway testnet secret (demo only — never mainnet)</summary>
+          <p><input style={input} value={secret} onChange={(e) => setSecret(e.target.value)} placeholder="S... (testnet only)" size={60} /></p>
+        </details>
         {address && <p>Terhubung: <code>{address}</code></p>}
         <p><input style={input} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Judul, contoh: Ebook Strategi Jualan" size={60} /></p>
         <p><input style={{...input, width:140, display:"inline-block"}} value={price} onChange={(e) => setPrice(e.target.value)} placeholder="Harga (USDC)" /> USDC</p>
@@ -113,14 +135,32 @@ export default function Home() {
         <p><button style={btn} onClick={createLink}>Buat Link Bayar</button></p>
         {status && <p><b>{status}</b></p>}
         {txHash && <p>Tx: <a href={explorerTx(txHash)} target="_blank" rel="noreferrer">{txHash}</a></p>}
-        {linkId !== null && <p>Link kamu: <a href={`${process.env.NEXT_PUBLIC_BASE_PATH || ''}/l/?id=${linkId}`}>{`/l/?id=${linkId}`}</a></p>}
+        {shareLink && (
+          <>
+            <p>
+              <input style={input} readOnly value={shareLink} onFocus={(e) => e.target.select()} />
+            </p>
+            <p style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+              <button style={btn} onClick={() => navigator.clipboard?.writeText(shareLink)}>Copy share link</button>
+              <a href={shareLink} style={{ ...btn, background: '#fff', color: '#0b5fff', border: '1px solid #bcd3ff', textDecoration: 'none', display: 'inline-block' }}>Open buyer view</a>
+            </p>
+            <p style={{ fontSize: 13, color: '#667085' }}>
+              Bagian setelah <code>#</code> adalah konten terenkripsi + kuncinya — jangan
+              potong linknya. Jujur soal batasnya: aplikasi statis ini membuka konten
+              hanya setelah pembayaran tercatat on-chain dan wallet pembeli terhubung,
+              tapi kunci ada di dalam link, jadi orang teknis yang pegang link bisa
+              mengekstraknya. Penegakan kriptografis penuh butuh server key-release /
+              facilitator x402 (What's Next).
+            </p>
+          </>
+        )}
       </section>
       <section style={card}>
         <h2 style={{marginTop:0}}>How it works / Cara kerja</h2>
         <ol>
-          <li>Kreator buat link + harga USDC.</li>
-          <li>Pembeli buka link, lihat HTTP 402 (Payment Required), lalu bayar.</li>
-          <li>USDC masuk escrow kontrak Soroban. Konten langsung terbuka.</li>
+          <li>Kreator buat link + harga USDC. Konten dienkripsi AES-GCM dan ikut di dalam link (fragment), bukan cuma di browser kreator.</li>
+          <li>Pembeli buka link di HP/browser mana pun, lihat panel HTTP 402 (Payment Required) + status escrow live, lalu bayar.</li>
+          <li>USDC masuk escrow kontrak Soroban. Halaman membaca status Paid on-chain, lalu konten terdekripsi untuk wallet pembeli.</li>
           <li>Pembeli klik “Saya terima” → dana cair ke kreator. Kalau 24 jam tidak ada kabar → dana cair otomatis. Kalau ada masalah → dispute, admin putuskan.</li>
         </ol>
         <p>Kontrak: <a href={explorerContract(CONTRACT_ID)} target="_blank" rel="noreferrer">{CONTRACT_ID || '(isi NEXT_PUBLIC_CONTRACT_ID dulu)'}</a></p>
